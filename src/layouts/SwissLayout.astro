@@ -705,12 +705,29 @@ const ogImage = new URL(image ?? '/og.png?v=3', Astro.site).href;
       // Le titre garde sa hauteur de repos, écrite en dur. Quelle que soit la
       // graisse de ses lettres, la page sous lui ne bouge plus d'un pixel :
       // la ligne de section, la vitrine et tout le reste restent en place.
+      // Les lignes sont réglées sur la position des lettres et non sur la
+      // hauteur que le moteur donne à chaque ligne : sur iPhone, Safari en
+      // gonflait une plus que les autres, et l'interligne entre « Human » et
+      // « experiences » s'ouvrait de cinq pixels. Chaque ligne reçoit donc la
+      // hauteur qui place ses lettres exactement un interligne sous celles de
+      // la précédente.
       const figerHauteur = () => {
         h1.style.height = '';
         for (const l of lignesTitre) l.style.height = '';
-        const hauteurs = lignesTitre.map((l) => l.getBoundingClientRect().height);
+        const cs = getComputedStyle(h1);
+        const pas = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 0.88;
+        const plage = document.createRange();
+        const mesures = lignesTitre.map((l) => {
+          const r = l.getBoundingClientRect();
+          const lettre = l.querySelector('span');
+          if (!lettre) return { h: r.height, decalage: 0 };
+          plage.selectNodeContents(lettre);
+          return { h: r.height, decalage: plage.getBoundingClientRect().top - r.top };
+        });
         lignesTitre.forEach((l, i) => {
-          l.style.height = `${hauteurs[i]}px`;
+          const suivante = mesures[i + 1];
+          const h = suivante ? pas + mesures[i].decalage - suivante.decalage : mesures[i].h;
+          l.style.height = `${h}px`;
         });
         h1.style.height = `${h1.getBoundingClientRect().height}px`;
       };
@@ -949,6 +966,17 @@ const ogImage = new URL(image ?? '/og.png?v=3', Astro.site).href;
       };
       if (document.fonts?.ready) document.fonts.ready.then(installer);
       else installer();
+      // Safari peut annoncer les fontes prêtes avant d'avoir posé la bonne :
+      // les lignes sont remesurées quand une fonte finit de charger, et une
+      // dernière fois la page chargée.
+      document.fonts?.addEventListener?.('loadingdone', () => {
+        crener();
+        figerHauteur();
+      });
+      addEventListener('load', () => {
+        crener();
+        figerHauteur();
+      }, { once: true });
     })();
   </script>
   <!-- Un mot pour qui ouvre la console. Ceux qui y passent la tête sont
