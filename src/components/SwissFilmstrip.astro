@@ -56,13 +56,15 @@ const agrandis = await Promise.all(
   resolved.map(async (entry) => {
     if (!zoom) return null;
     const largeur = entry.asset!.width;
-    const tailles = [960, 1440, 1920].filter((w) => w < largeur);
+    // Deux tirages suffisent à la loupe : un pour les écrans courants, un
+    // pour les grands. Quatre multipliaient le poids de chaque mise en ligne.
+    const tailles = [1440].filter((w) => w < largeur);
     tailles.push(Math.min(largeur, 2400));
     const tirage = await getImage({
       src: entry.asset!,
       widths: tailles,
       format: 'webp',
-      quality: 86,
+      quality: 80,
     });
     return { srcset: tirage.srcSet.attribute, src: tirage.src };
   }),
@@ -93,6 +95,7 @@ const agrandis = await Promise.all(
             src={entry.asset!}
             alt={entry.alt ?? `${title} — image ${i + 1} of ${resolved.length}`}
             formats={['avif']}
+            fallbackFormat="webp"
             widths={pile ? [800, 1200, 1600] : poster ? [340, 520, 700] : [440, 660, 880]}
             sizes={pile ? '(min-width: 1440px) 1360px, 94vw' : poster ? '(min-width: 768px) 330px, 46vw' : '(min-width: 768px) 440px, 78vw'}
             quality={pile ? 72 : poster ? 68 : 62}
