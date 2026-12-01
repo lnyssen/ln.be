@@ -10,7 +10,7 @@ import SwissArrow from './SwissArrow.astro';
 // recentrage ne le colle pas à son bord supérieur.
 //
 // Trois étages, du plus grand au plus petit : l'accroche, les deux moyens de
-// joindre, puis une seule ligne de mentions.
+// joindre, puis les mentions en colonnes.
 const elsewhere = [
   { label: 'LinkedIn', href: 'https://www.linkedin.com/in/laurentnyssen/' },
   { label: 'GitHub', href: 'https://github.com/lnyssen' },
@@ -49,16 +49,15 @@ const site = [
       </a>
     </div>
 
-    <div class="footer-ligne swiss-meta">
-      <div class="footer-liens footer-liens-souple">
-        <!-- Le lieu et la disponibilité sont les deux seules informations de
-             la ligne : ils passent en gras, les liens restent légers. -->
+    <!-- Quatre colonnes de mentions, chacune une pile courte : qui et où,
+         ailleurs, le site, puis l'empreinte et le ©. Au téléphone, elles se
+         rangent deux par deux. -->
+    <div class="footer-ligne footer-colonnes swiss-meta">
+      <div class="footer-col">
         <p class="font-semibold">Brussels — BE</p>
         <p class="font-semibold">Available for commissions</p>
       </div>
-      <!-- Deux groupes qui ne se coupent jamais : ailleurs, puis le site. Au
-           téléphone, chacun tient sa propre ligne. -->
-      <nav aria-label="Elsewhere" class="footer-liens">
+      <nav aria-label="Elsewhere" class="footer-col">
         {
           elsewhere.map((item) => (
             <a href={item.href} target="_blank" rel="noopener noreferrer">
@@ -70,7 +69,7 @@ const site = [
           ))
         }
       </nav>
-      <nav aria-label="Site" class="footer-liens">
+      <nav aria-label="Site" class="footer-col">
         {
           site.map((item) => (
             <a href={item.href}>
@@ -82,18 +81,19 @@ const site = [
           ))
         }
       </nav>
-      <!-- Le poids carbone d'une visite, relevé chez Website Carbon et recopié
+      <!-- L'empreinte d'une visite, relevée chez Website Carbon et recopiée
            ici : pas de badge ni de script, qui alourdiraient la page qu'ils
            mesurent. À relever de temps en temps. -->
-      <p class="footer-droits footer-liens">
+      <div class="footer-col footer-col-fin">
         <a href="https://www.websitecarbon.com/" target="_blank" rel="noopener noreferrer">
           <span class="normal-case">0.07 g CO₂</span> per visit
           <span class="footer-arrow">
             <SwissArrow size={11} direction="up-right" />
           </span>
         </a>
-        <span>© {new Date().getFullYear()} LN</span>
-      </p>
+        <p>Cleaner than 94% of pages tested</p>
+        <p>© {new Date().getFullYear()} LN</p>
+      </div>
     </div>
   </div>
 </footer>

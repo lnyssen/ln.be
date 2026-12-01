@@ -2793,3 +2793,44 @@
   white-space: nowrap;
   font-size: clamp(1.5rem, 8vw, 5.5rem);
 }
+
+/* Les mentions du pied en colonnes : deux par deux au téléphone, quatre sur
+   grand écran, la dernière calée à droite. Le panneau grandit d'autant. */
+.swiss .footer-ligne.footer-colonnes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 28px 20px;
+  align-items: start;
+}
+
+.swiss .footer-col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.swiss .footer-col > * {
+  text-box: trim-both cap alphabetic;
+}
+
+@media (min-width: 768px) {
+  .swiss .footer-ligne.footer-colonnes {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .swiss .footer-col-fin {
+    align-items: flex-end;
+    text-align: right;
+  }
+}
+
+.swiss {
+  --footer-h: 470px;
+}
+
+@media (min-width: 768px) {
+  .swiss {
+    --footer-h: 450px;
+  }
+}
