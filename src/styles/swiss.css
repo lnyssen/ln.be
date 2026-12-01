@@ -2834,3 +2834,9 @@
     --footer-h: 450px;
   }
 }
+
+/* La place d'un visuel de vitrine pas encore chargé : un aplat discret, à la
+   taille exacte de l'image qui viendra. */
+.swiss .vitrine-attente {
+  background-color: color-mix(in srgb, var(--ink) 6%, transparent);
+}

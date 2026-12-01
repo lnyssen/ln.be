@@ -2,7 +2,7 @@
 import Analytics from '@vercel/analytics/astro';
 import { ClientRouter } from 'astro:transitions';
 import '../styles/swiss.css';
-import SwissCursor from '../components/SwissCursor.jsx';
+import SwissCursor from '../components/SwissCursor.astro';
 import SwissGrid from '../components/SwissGrid.astro';
 import SwissDock from '../components/SwissDock.astro';
 import SwissPalette from '../components/SwissPalette.astro';
@@ -372,7 +372,7 @@ const ogImage = new URL(image ?? '/og.png?v=3', Astro.site).href;
     <SwissPalette />
     <SwissLab />
     <SwissJeux />
-    <SwissCursor client:idle />
+    <SwissCursor />
 
     <script is:inline>
       // Sur iPhone, Safari n'envoie ni l'inclinaison ni le mouvement tant que

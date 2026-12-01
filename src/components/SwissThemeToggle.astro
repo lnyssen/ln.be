@@ -1,0 +1,92 @@
+---
+// Interrupteur clair/sombre. Géométrie exacte : piste 56×28 bordée de 1px,
+// gouttière de 3px, deux moitiés de 24×20 — le curseur couvre pile une moitié
+// et les marges sont égales des deux côtés.
+//
+// Il ne charge plus de bibliothèque : un bouton et quelques lignes de script
+// suffisent, et la page s'allège d'autant.
+interface Props {
+  framed?: boolean;
+}
+
+const { framed = true } = Astro.props;
+---
+
+<button
+  type="button"
+  data-theme-toggle
+  role="switch"
+  aria-checked="false"
+  aria-label="Switch to dark mode"
+  title="Dark mode"
+  class:list={[
+    'relative box-content h-[30px] w-[60px] shrink-0 rounded-full border p-[3px] transition-colors duration-200',
+    framed ? 'border-[var(--rule)] hover:border-[var(--accent)]' : 'border-transparent',
+  ]}
+>
+  <!-- Les deux repères, chacun centré dans sa moitié de 30px. -->
+  <span class="theme-icons pointer-events-none absolute inset-[3px] flex text-[var(--ink)] transition-colors duration-200">
+    <span class="flex w-1/2 items-center justify-center">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="4.5" />
+        <path d="M12 1.5v2.5M12 20v2.5M3.9 3.9l1.8 1.8M18.3 18.3l1.8 1.8M1.5 12H4M20 12h2.5M3.9 20.1l1.8-1.8M18.3 5.7l1.8-1.8" />
+      </svg>
+    </span>
+    <span class="flex w-1/2 items-center justify-center">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" />
+      </svg>
+    </span>
+  </span>
+
+  <!-- Curseur : une moitié pleine, qui glisse exactement de sa largeur. Sa
+       position vient du CSS, lu sur l'attribut de thème que le script
+       d'avant-peinture a déjà posé : il ne traverse pas la piste à chaque
+       page. -->
+  <span
+    class="theme-knob pointer-events-none absolute left-[3px] top-[3px] h-[30px] w-[30px] rounded-full bg-[var(--ink)]"
+    aria-hidden="true"
+  ></span>
+</button>
+
+<script>
+  // L'état annoncé (aria-checked, libellé) suit le thème réellement posé sur
+  // la racine. Un seul écouteur pour tout le site : les boutons changent à
+  // chaque page, le clic est attrapé au niveau du document.
+  const dire = () => {
+    const sombre = document.documentElement.dataset.swissTheme === 'dark';
+    for (const bouton of document.querySelectorAll<HTMLButtonElement>('[data-theme-toggle]')) {
+      bouton.setAttribute('aria-checked', String(sombre));
+      bouton.setAttribute('aria-label', sombre ? 'Switch to light mode' : 'Switch to dark mode');
+      bouton.title = sombre ? 'Light mode' : 'Dark mode';
+    }
+  };
+
+  document.addEventListener('click', (event) => {
+    const bouton = (event.target as Element | null)?.closest?.('[data-theme-toggle]');
+    if (!bouton) return;
+    const racine = document.documentElement;
+    const suivant = racine.dataset.swissTheme === 'dark' ? 'light' : 'dark';
+
+    // Les jetons changent d'un bloc, mais les éléments qui portent une
+    // transition de couleur mettraient 200 ms à suivre : le temps d'une
+    // image, plus personne ne transitionne — sauf le curseur de
+    // l'interrupteur, dont la glissade est justement ce qu'on veut voir.
+    racine.dataset.themeSwitching = '';
+    racine.dataset.swissTheme = suivant;
+    try {
+      localStorage.setItem('swiss-theme', suivant);
+    } catch {
+      // Navigation privée : le choix vaut pour la page, pas au-delà.
+    }
+    dire();
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        delete racine.dataset.themeSwitching;
+      });
+    });
+  });
+
+  dire();
+  document.addEventListener('astro:page-load', dire);
+</script>

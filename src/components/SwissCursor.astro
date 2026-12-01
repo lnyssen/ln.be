@@ -1,0 +1,307 @@
+---
+// Disque en fusion « difference » : il inverse ce qu'il survole, donc il reste
+// lisible dans les deux thèmes sans rien savoir d'eux. Sur un élément
+// interactif, il s'étire en étiquette qui dit ce qui va se passer.
+//
+// Écrit en script simple plutôt qu'en composant React : la bibliothèque
+// pesait une cinquantaine de kilo-octets pour ce seul curseur et
+// l'interrupteur de thème. Le nœud traverse les transitions de page, son
+// script ne s'installe qu'une fois.
+---
+
+<!-- Le point et l'étiquette sont deux formes distinctes, posées au même
+     endroit : la même boîte qui rétrécissait passait par tous les ovales
+     intermédiaires entre la pilule et le disque. Elles se relaient en fondu,
+     chacune changeant d'échelle sans jamais changer de forme. -->
+<div
+  class="swiss-cursor pointer-events-none fixed left-0 top-0 z-[90] opacity-0"
+  aria-hidden="true"
+  data-curseur
+  transition:persist="curseur"
+>
+  <span class="curseur-point"></span>
+  <div class="curseur-etiquette is-off" data-plaque>
+    <span
+      class="flex items-center whitespace-nowrap leading-none gap-[7px] text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--paper)]"
+      data-mots
+    ></span>
+  </div>
+</div>
+
+<script>
+  type Etiquette =
+    | string
+    | {
+        mot: string;
+        signe: string | null;
+        dessin?: string | null;
+        miroir?: boolean;
+        cadre?: Partial<CSSStyleDeclaration>;
+        taille?: number;
+        lettres?: Partial<CSSStyleDeclaration>;
+      }
+    | null;
+
+  // Les classes du mot hors miroir : écrites ici en entier pour que la
+  // feuille de style les garde.
+  const MOTS_BASE = 'flex items-center whitespace-nowrap leading-none';
+  const MOTS_VERBE = 'gap-[7px] text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--paper)]';
+
+  function labelFor(node: Element | null): Etiquette {
+    if (!node?.closest) return null;
+
+    // La barre de navigation garde le disque nu : trop d'étiquettes y
+    // défileraient pour quelques liens courts. Un bouton marqué en miroir
+    // fait exception — il est traité plus bas.
+    if (node.closest('header') && !node.closest('[data-cursor-mirror]')) return null;
+
+    // Certains boutons portent déjà leur libellé et leur signe. Le disque
+    // devient le bouton, mot pour mot et trait pour trait : son allure est
+    // relevée sur place, deux boutons n'ayant ni le même corps ni la même
+    // couleur.
+    const miroir = node.closest<HTMLElement>('[data-cursor-mirror]');
+    if (miroir) {
+      const style = getComputedStyle(miroir);
+      const boite = miroir.getBoundingClientRect();
+      // La couleur est déclarée dans le balisage : sous le doigt, le bouton a
+      // déjà viré à son état de survol, et le disque en héritait.
+      const encre = miroir.dataset.cursorInk || 'var(--ink)';
+      const mot = miroir.dataset.cursorMirror || miroir.textContent?.trim() || '';
+      // Un bouton sans mot prête son propre dessin.
+      const dessin = mot ? null : miroir.innerHTML;
+      return {
+        mot,
+        signe: mot ? miroir.dataset.cursorSign || 'VISIT' : null,
+        dessin,
+        miroir: true,
+        cadre: {
+          height: `${Math.round(boite.height)}px`,
+          // Largeur relevée sur le bouton : l'interlettrage laisse un blanc en
+          // fin de ligne qu'une mesure du texte perd.
+          width: `${Math.round(boite.width)}px`,
+          paddingLeft: style.paddingLeft,
+          paddingRight: style.paddingRight,
+          borderColor: encre,
+        },
+        taille: Number(miroir.querySelector('svg')?.getAttribute('width')) || 13,
+        lettres: {
+          columnGap: style.columnGap,
+          fontSize: style.fontSize,
+          fontWeight: style.fontWeight,
+          letterSpacing: style.letterSpacing,
+          textTransform: style.textTransform,
+          color: encre,
+        },
+      };
+    }
+
+    // La loupe couvre tout : elle se referme d'un clic, où qu'il tombe.
+    if (node.closest('[data-loupe]')) return 'CLOSE';
+    // Un visuel de planche s'agrandit.
+    if (node.closest('.filmstrip img')) return 'ZOOM';
+    if (node.closest('[data-back-top]')) return { mot: 'Back to top', signe: 'TOP' };
+    if (node.closest('[data-accent-cycle]')) return 'TINT';
+    if (node.closest('[data-grid-toggle]')) return 'GRID';
+    if (node.closest('[role="switch"]')) return 'THEME';
+
+    // Un visuel de la vitrine dit le nom du projet qu'il ouvre.
+    const vitrine = node.closest<HTMLElement>('[data-ouvrir]');
+    if (vitrine) return { mot: vitrine.dataset.titre || 'View', signe: 'VIEW' };
+
+    const link = node.closest('a');
+    if (!link) return node.closest('button') ? 'CLICK' : null;
+
+    // Les petits liens en capitales gardent le disque nu, sauf le mail et le
+    // téléphone du pied de page.
+    const href = link.getAttribute('href') || '';
+    const petit = link.closest('.swiss-meta');
+    if (petit && !href.startsWith('mailto:') && !href.startsWith('tel:')) return null;
+    if (href === '/lab') return 'EXPLORE';
+    if (href === '/shapes') return 'ENJOY';
+    if (href === '/notes' || href.startsWith('/notes/')) return 'READ';
+    if (href.startsWith('/work/')) return 'VIEW';
+    if (href.startsWith('mailto:')) return 'MAIL';
+    if (href.startsWith('tel:')) return 'CALL';
+    if (link.target === '_blank' || /^https?:/.test(href)) return 'VISIT';
+    if (href.startsWith('#')) return 'JUMP';
+    return 'OPEN';
+  }
+
+  // Un signe par verbe, tous dessinés sur la même grille de 24, au même trait.
+  const GLYPHS: Record<string, string> = {
+    VIEW: 'M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12Z M12 9.2a2.8 2.8 0 1 0 0 5.6 2.8 2.8 0 0 0 0-5.6Z',
+    CLOSE: 'M6 6l12 12M18 6L6 18',
+    // Une étoile à quatre branches aux flancs creusés : le signe de l'IA.
+    EXPLORE: 'M12 2.5c0 5.25 4.25 9.5 9.5 9.5-5.25 0-9.5 4.25-9.5 9.5 0-5.25-4.25-9.5-9.5-9.5 5.25 0 9.5-4.25 9.5-9.5Z',
+    VISIT: 'M7 17 17 7M9 7h8v8',
+    DOWNLOAD: 'M12 2.5v11M6.5 8 12 13.5 17.5 8M4 20.5h16',
+    OPEN: 'M4 12h15M13 6l6 6-6 6',
+    JUMP: 'M12 4.5v14M6 13l6 6 6-6',
+    TOP: 'M12 19.5v-14M6 11l6-6 6 6',
+    MAIL: 'M3.5 6.5h17v11h-17z M3.5 7l8.5 6 8.5-6',
+    CALL: 'M6.5 3.5h3l1.5 4-2 1.5a11 11 0 0 0 5 5l1.5-2 4 1.5v3a1.5 1.5 0 0 1-1.7 1.5A16.5 16.5 0 0 1 4.5 5.2 1.5 1.5 0 0 1 6 3.5Z',
+    THEME: 'M12 2.8a9.2 9.2 0 1 0 0 18.4 9.2 9.2 0 0 0 0-18.4Z M12 2.8v18.4',
+    GRID: 'M4.5 3.5v17M9.5 3.5v17M14.5 3.5v17M19.5 3.5v17',
+    CLICK: 'M6 3.5l12.5 8.2-5.4 1.2 2.6 5.6-2.4 1.1-2.6-5.6-3.7 4V3.5Z',
+    // Un astérisque à six branches : rien à faire, seulement à regarder.
+    ENJOY: 'M12 3.5v17M4.6 7.75l14.8 8.5M19.4 7.75l-14.8 8.5',
+    // Un livre ouvert : une note se lit.
+    READ: 'M12 6.5C9.8 5 7 4.5 3.5 4.5v14c3.5 0 6.3.5 8.5 2 2.2-1.5 5-2 8.5-2v-14c-3.5 0-6.3.5-8.5 2Z M12 6.5v14',
+    ZOOM: 'M4.5 10V4.5H10M19.5 14v5.5H14M4.5 4.5l6 6M19.5 19.5l-6-6',
+    // Une goutte : le geste change l'encre du site.
+    TINT: 'M12 3.2c3.4 4 5.6 6.9 5.6 9.6a5.6 5.6 0 0 1-11.2 0c0-2.7 2.2-5.6 5.6-9.6Z',
+  };
+
+  const NS = 'http://www.w3.org/2000/svg';
+  const CADRE = ['height', 'width', 'paddingLeft', 'paddingRight', 'borderColor'] as const;
+  const LETTRES = ['columnGap', 'fontSize', 'fontWeight', 'letterSpacing', 'textTransform', 'color'] as const;
+
+  const fine = matchMedia('(pointer: fine)').matches;
+  const calme = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  if (fine && !calme) {
+    // Le drapeau est déjà posé avant la peinture par la mise en page ; on le
+    // confirme seulement, sans jamais le retirer.
+    document.documentElement.dataset.swissCursor = '';
+
+    const disque = () => document.querySelector<HTMLElement>('[data-curseur]');
+    const target = { x: 0, y: 0 };
+    const current = { x: 0, y: 0 };
+    let started = false;
+    let visible = false;
+    let cle = '';
+    let actifAvant = false;
+
+    const montrer = (oui: boolean) => {
+      if (oui === visible) return;
+      visible = oui;
+      const d = disque();
+      d?.classList.toggle('opacity-100', oui);
+      d?.classList.toggle('opacity-0', !oui);
+    };
+
+    // Ne redessine l'étiquette que si elle change : le mouvement de la souris
+    // arrive à chaque image.
+    const poser = (label: Etiquette) => {
+      const d = disque();
+      if (!d) return;
+      const objet = typeof label === 'object' && label ? label : null;
+      const mot = typeof label === 'string' ? label : objet?.mot ?? '';
+      const signe = typeof label === 'string' ? label : objet?.signe ?? null;
+      const miroir = Boolean(objet?.miroir);
+      const dessin = miroir ? objet?.dessin ?? null : null;
+      const cadre = miroir ? objet?.cadre : undefined;
+      const lettres = miroir ? objet?.lettres : undefined;
+      const taille = miroir ? objet?.taille ?? 13 : 13;
+      const actif = Boolean(label);
+
+      const nouvelle = JSON.stringify([mot, signe, miroir, dessin, cadre?.width, actif]);
+      if (nouvelle === cle) return;
+      cle = nouvelle;
+
+      const point = d.querySelector('.curseur-point');
+      const plaque = d.querySelector<HTMLElement>('[data-plaque]');
+      const mots = d.querySelector<HTMLElement>('[data-mots]');
+      if (!point || !plaque || !mots) return;
+
+      point.classList.toggle('is-off', actif);
+      plaque.classList.toggle('is-off', !actif);
+      plaque.classList.toggle('is-mirror', miroir);
+      plaque.classList.toggle('border', miroir);
+      for (const k of CADRE) plaque.style[k] = (cadre?.[k] as string) ?? '';
+
+      mots.className = miroir ? MOTS_BASE : `${MOTS_BASE} ${MOTS_VERBE}`;
+      for (const k of LETTRES) mots.style[k] = (lettres?.[k] as string) ?? '';
+
+      // Le mot passe devant le signe, comme sur les boutons du site.
+      mots.replaceChildren();
+      if (dessin) {
+        const s = document.createElement('span');
+        s.className = 'flex items-center';
+        s.innerHTML = dessin;
+        mots.append(s);
+      } else if (mot) {
+        mots.append(document.createTextNode(mot));
+      }
+      if (signe && GLYPHS[signe]) {
+        const svg = document.createElementNS(NS, 'svg');
+        for (const [k, v] of Object.entries({
+          width: String(taille), height: String(taille), viewBox: '0 0 24 24', fill: 'none',
+          stroke: 'currentColor', 'stroke-width': '1.9', 'stroke-linecap': 'round',
+          'stroke-linejoin': 'round', 'aria-hidden': 'true',
+        })) svg.setAttribute(k, v);
+        const path = document.createElementNS(NS, 'path');
+        path.setAttribute('d', GLYPHS[signe]);
+        svg.append(path);
+        mots.append(svg);
+      }
+
+      // Le disque respire quand il prend ou quitte une étiquette ; d'une
+      // étiquette à l'autre, seul le mot se relaie, en montant à peine.
+      const douceur = 'cubic-bezier(0.4, 0, 0.2, 1)';
+      if (actifAvant !== actif) {
+        d.animate([{ scale: 0.96 }, { scale: 1 }], { duration: 620, easing: douceur });
+      }
+      actifAvant = actif;
+      if (mot) {
+        mots.animate([{ opacity: 0, translate: '0 3px' }, { opacity: 1, translate: '0 0' }], {
+          duration: 520,
+          easing: douceur,
+        });
+      }
+
+      // La largeur de la pilule est posée en pixels : laissée à `auto`, elle
+      // ne s'anime pas d'un verbe à l'autre.
+      if (!actif) {
+        plaque.style.width = '';
+      } else if (!(miroir && cadre?.width)) {
+        const marge = parseFloat(getComputedStyle(plaque).getPropertyValue('--etiquette-marge')) || 18;
+        plaque.style.width = `${Math.ceil(mots.offsetWidth + marge * 2)}px`;
+      }
+    };
+
+    // Sur la bande ivoire, l'encre du curseur serait celle de son fond : il y
+    // prend l'encre de la bande. Le défilement peut aussi amener la bande sous
+    // un pointeur immobile : on relit donc à son arrêt.
+    const lireLeFond = (node: Element | null) => {
+      disque()?.toggleAttribute('data-sur-bande', Boolean(node?.closest?.('.bande-profil')));
+    };
+
+    addEventListener('pointermove', (event) => {
+      target.x = event.clientX;
+      target.y = event.clientY;
+      if (!started) {
+        current.x = target.x;
+        current.y = target.y;
+        started = true;
+      }
+      montrer(true);
+      const sous = event.target as Element | null;
+      poser(labelFor(sous));
+      lireLeFond(sous);
+    });
+    addEventListener('scrollend', () => {
+      if (started) lireLeFond(document.elementFromPoint(target.x, target.y));
+    }, { passive: true });
+    document.addEventListener('pointerleave', () => montrer(false));
+    // Une nouvelle page : ce qui est sous le pointeur a changé.
+    document.addEventListener('astro:page-load', () => {
+      if (started) poser(labelFor(document.elementFromPoint(target.x, target.y)));
+    });
+
+    // Le disque rattrape le pointeur au lieu de lui coller ; arrivé, il ne
+    // réécrit plus sa position.
+    const tick = () => {
+      const dx = target.x - current.x;
+      const dy = target.y - current.y;
+      if (Math.abs(dx) >= 0.1 || Math.abs(dy) >= 0.1) {
+        current.x += dx * 0.13;
+        current.y += dy * 0.13;
+        const d = disque();
+        if (d) d.style.transform = `translate3d(${current.x}px, ${current.y}px, 0) translate(-50%, -50%)`;
+      }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }
+</script>

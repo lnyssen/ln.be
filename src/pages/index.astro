@@ -114,21 +114,47 @@ function domainLabel(link: string) {
                         tabindex={tour === 1 ? -1 : undefined}
                         class="vitrine-lien block"
                       >
-                        <Picture
-                          src={v.asset!}
-                          alt={v.title}
-                          formats={['avif']}
-                          fallbackFormat="webp"
-                          widths={[300, 450, 600, 690, 800, 1000]}
-                          sizes="(min-width: 768px) and (max-height: 900px) 450px, (min-width: 768px) 690px, 300px"
-                          quality={58}
-                          loading={i < 3 && tour === 0 ? 'eager' : 'lazy'}
-                          fetchpriority={i < 2 && tour === 0 ? 'high' : undefined}
-                          decoding="async"
-                          draggable="false"
-                          pictureAttributes={{ class: 'block' }}
-                          class="vitrine-image aspect-[3/2] object-cover"
-                        />
+                        {/* Les trois premiers visuels, qu'on voit en arrivant, se chargent
+                            aussitôt ; les autres seulement quand la bande les amène. */}
+                        {i < 3 && tour === 0 ? (
+                          <Picture
+                            src={v.asset!}
+                            alt={v.title}
+                            formats={['avif']}
+                            fallbackFormat="webp"
+                            widths={[300, 450, 600, 690, 800, 1000]}
+                            sizes="(min-width: 768px) and (max-height: 900px) 450px, (min-width: 768px) 690px, 300px"
+                            quality={58}
+                            loading="eager"
+                            fetchpriority={i < 2 ? 'high' : undefined}
+                            decoding="async"
+                            draggable="false"
+                            pictureAttributes={{ class: 'block' }}
+                            class="vitrine-image aspect-[3/2] object-cover"
+                          />
+                        ) : (
+                          <>
+                            {/* Une place de la taille de l'image ; l'image elle-même attend dans le
+                                noscript et n'entre dans la page qu'à l'approche de l'écran. */}
+                            <span class="vitrine-image vitrine-attente block aspect-[3/2]" aria-hidden="true"></span>
+                            <noscript data-vitrine-differee>
+                              <Picture
+                                src={v.asset!}
+                                alt={v.title}
+                                formats={['avif']}
+                                fallbackFormat="webp"
+                                widths={[300, 450, 600, 690, 800, 1000]}
+                                sizes="(min-width: 768px) and (max-height: 900px) 450px, (min-width: 768px) 690px, 300px"
+                                quality={58}
+                                loading="lazy"
+                                decoding="async"
+                                draggable="false"
+                                pictureAttributes={{ class: 'block' }}
+                                class="vitrine-image aspect-[3/2] object-cover"
+                              />
+                            </noscript>
+                          </>
+                        )}
                       </a>
                     </li>
                   ))}
@@ -507,6 +533,44 @@ function domainLabel(link: string) {
           event.preventDefault();
           ouvrir();
         }
+      });
+    })();
+  </script>
+
+  <script is:inline data-astro-rerun>
+    // Les visuels de la bande qu'on ne voit pas encore attendent dans un
+    // noscript : leur image n'est demandée qu'à six cents pixels du bord de la
+    // bande. Une visite courte ne télécharge que ce qu'elle a vu.
+    (() => {
+      const bande = document.querySelector('.marquee-images');
+      if (!bande) return;
+      const ouvrir = (attente) => {
+        const place = attente.previousElementSibling;
+        const html = attente.textContent;
+        if (!html) return;
+        attente.insertAdjacentHTML('afterend', html);
+        attente.remove();
+        if (place?.classList.contains('vitrine-attente')) place.remove();
+      };
+      const attentes = bande.querySelectorAll('noscript[data-vitrine-differee]');
+      if (!('IntersectionObserver' in window)) {
+        attentes.forEach(ouvrir);
+        return;
+      }
+      const guet = new IntersectionObserver(
+        (entrees) => {
+          for (const e of entrees) {
+            if (!e.isIntersecting) continue;
+            guet.unobserve(e.target);
+            const attente = e.target.nextElementSibling;
+            if (attente?.matches('noscript[data-vitrine-differee]')) ouvrir(attente);
+          }
+        },
+        { root: bande, rootMargin: '0px 600px' },
+      );
+      attentes.forEach((n) => {
+        const place = n.previousElementSibling;
+        if (place) guet.observe(place);
       });
     })();
   </script>

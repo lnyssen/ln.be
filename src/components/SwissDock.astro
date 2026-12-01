@@ -1,5 +1,5 @@
 ---
-import SwissThemeToggle from './SwissThemeToggle.jsx';
+import SwissThemeToggle from './SwissThemeToggle.astro';
 
 // Les outils du visiteur — la grille, la teinte et le thème — ne
 // sont pas de la navigation : ils quittent la barre et se posent en capsule
@@ -47,7 +47,7 @@ import SwissThemeToggle from './SwissThemeToggle.jsx';
       <span class="dock-teinte" aria-hidden="true"></span>
     </button>
 
-    <SwissThemeToggle client:load />
+    <SwissThemeToggle />
   </div>
 </div>
 
