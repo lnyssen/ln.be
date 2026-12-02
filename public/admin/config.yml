@@ -2,7 +2,7 @@ backend:
   name: github
   repo: lnyssen/ln.be
   branch: main
-  base_url: https://laurentnyssen.be
+  base_url: https://www.laurentnyssen.be
   auth_endpoint: api/auth
 
 # Les visuels vivent dans le dépôt, pas dans les fichiers servis : le site les
