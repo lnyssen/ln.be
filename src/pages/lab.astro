@@ -51,16 +51,18 @@ const entries = (await getCollection('lab')).sort(
         entries.map((entry, i) => (
           <article class="lab-carte flex flex-col border-t border-[var(--rule)] pb-[var(--section-space)] pt-[20px]" data-reveal>
             {resolveImage(entry.data.image) && (
-              <Image
-                src={resolveImage(entry.data.image)!}
-                alt=""
-                widths={[400, 560, 800, 1000]}
-                sizes="(min-width: 768px) 46vw, 90vw"
-                format="webp"
-                quality={72}
-                loading="lazy"
-                class="aspect-square w-full object-cover"
-              />
+              <div class="cadre-image">
+                <Image
+                  src={resolveImage(entry.data.image)!}
+                  alt=""
+                  widths={[400, 560, 800, 1000]}
+                  sizes="(min-width: 768px) 46vw, 90vw"
+                  format="webp"
+                  quality={72}
+                  loading="lazy"
+                  class="aspect-square w-full object-cover"
+                />
+              </div>
             )}
 
             <div class="mt-[20px] flex flex-1 flex-col">

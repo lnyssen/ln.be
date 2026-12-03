@@ -224,16 +224,18 @@ function domainLabel(link: string) {
             rendered.map(({ project, slug, couverture }) => (
               <a href={`/work/${slug}`} class="work-carte group" data-slug={slug} data-reveal>
                 {couverture && (
-                  <Image
-                    src={couverture}
-                    alt=""
-                    widths={[480, 720, 1000]}
-                    sizes="(min-width: 768px) 40vw, 90vw"
-                    format="webp"
-                    quality={72}
-                    loading="lazy"
-                    class="work-couverture aspect-[3/2] w-full object-cover"
-                  />
+                  <div class="cadre-image">
+                    <Image
+                      src={couverture}
+                      alt=""
+                      widths={[480, 720, 1000]}
+                      sizes="(min-width: 768px) 40vw, 90vw"
+                      format="webp"
+                      quality={72}
+                      loading="lazy"
+                      class="work-couverture aspect-[3/2] w-full object-cover"
+                    />
+                  </div>
                 )}
                 <div class="work-legende">
                   <h3 class="swiss-row-title min-w-0">{project.data.title}</h3>
