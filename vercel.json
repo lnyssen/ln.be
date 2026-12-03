@@ -45,6 +45,16 @@
       "source": "/lepolographe/",
       "destination": "/shapes",
       "permanent": true
+    },
+    {
+      "source": "/work",
+      "destination": "/#work",
+      "permanent": false
+    },
+    {
+      "source": "/work/",
+      "destination": "/#work",
+      "permanent": false
     }
   ]
 }
