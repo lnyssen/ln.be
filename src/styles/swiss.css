@@ -2851,6 +2851,13 @@
    parlent la même langue. */
 .swiss {
   --rayon-image: 6px;
+
+  /* Le dépliage du cadre et le dézoome de la photo lisent les deux mêmes
+     réglages : ils ne peuvent donc pas se désaccorder, quoi qu'on change
+     ici. La course est comptée en fraction du passage de la carte devant
+     l'écran — plus elle est longue, plus le geste est lent. */
+  --course-depliage: entry 0% cover 62%;
+  --courbe-depliage: cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 /* Le cadre rogne et porte le rayon ; l'image bouge à l'intérieur sans
@@ -2917,9 +2924,9 @@
   @media (prefers-reduced-motion: no-preference) {
     .swiss .cadre-image img,
     .swiss .filmstrip img[role='button'] {
-      animation: image-entree linear both;
+      animation: image-entree var(--courbe-depliage) both;
       animation-timeline: view();
-      animation-range: entry 0% cover 40%;
+      animation-range: var(--course-depliage);
     }
   }
 }
@@ -2929,15 +2936,25 @@
    pendant que la photo se rétracte à l'intérieur. Deux gestes, un seul
    mouvement : les deux sont accrochés au défilement, donc toujours d'accord.
 
-   Le « round » est répété dans les deux images-clés : sans lui, la découpe
-   redeviendrait rectangulaire le temps de la montée et l'angle arrondi
-   clignoterait. */
+   Le bord qui remonte est oblique : la gauche part la première, la droite
+   la suit avec un cinquième de course de retard, et les deux se rejoignent
+   à l'arrivée. Le pli se referme donc en se redressant, au lieu de monter
+   tout droit.
+
+   D'où le polygone plutôt qu'un « inset » : seul un polygone sait pencher
+   son bord haut. Quatre points de part et d'autre, dans le même ordre,
+   sans quoi le navigateur refuserait d'interpoler. Le point haut-droit
+   part à 120 % — hors du cadre, donc invisible — et c'est exactement ce
+   retard-là qui fait le décalage.
+
+   Le rayon des angles, lui, n'est plus porté par la découpe : le cadre le
+   tient déjà par son « overflow » arrondi, et les deux se superposent. */
 @keyframes image-depliage {
   from {
-    clip-path: inset(100% 0 0 0 round var(--rayon-image));
+    clip-path: polygon(0% 100%, 100% 120%, 100% 100%, 0% 100%);
   }
   to {
-    clip-path: inset(0 0 0 0 round var(--rayon-image));
+    clip-path: polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%);
   }
 }
 
@@ -2951,9 +2968,9 @@
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
     .swiss .cadre-image {
-      animation: image-depliage linear both;
+      animation: image-depliage var(--courbe-depliage) both;
       animation-timeline: view();
-      animation-range: entry 0% cover 40%;
+      animation-range: var(--course-depliage);
     }
   }
 }
