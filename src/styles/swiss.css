@@ -2854,12 +2854,20 @@
 }
 
 /* Le cadre rogne et porte le rayon ; l'image bouge à l'intérieur sans
-   emporter l'angle arrondi avec elle. */
+   emporter l'angle arrondi avec elle.
+
+   « hidden » plutôt que « clip », et un plan de composition à part : un
+   cadre arrondi qui rogne un enfant en mouvement est le cas où certains
+   navigateurs recalculent le masque à chaque image, et le recalcul se voit
+   comme une bande qui balaie la photo. Isoler le cadre et prévenir le
+   navigateur que l'enfant bougera lui fait préparer la découpe une fois
+   pour toutes. */
 .swiss .cadre-image,
 .swiss .vitrine-lien,
 .swiss .filmstrip figure:has(img[role='button']) {
-  overflow: clip;
+  overflow: hidden;
   border-radius: var(--rayon-image);
+  isolation: isolate;
 }
 
 /* Les visuels sans cadre mobile portent le rayon eux-mêmes. */
@@ -2898,6 +2906,7 @@
 .swiss .filmstrip img[role='button'] {
   transform: scale(calc(var(--zoom-entree) * var(--zoom-survol)));
   transform-origin: center;
+  will-change: transform;
 }
 
 /* Une carte qui porte un visuel ne monte pas et ne fond pas : le dézoom est
