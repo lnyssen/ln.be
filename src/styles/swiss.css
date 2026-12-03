@@ -2840,3 +2840,21 @@
 .swiss .vitrine-attente {
   background-color: color-mix(in srgb, var(--ink) 6%, transparent);
 }
+
+/* Un rayon discret sur les visuels. Assez pour adoucir l'angle, pas assez
+   pour contredire la grille : les règles, les filets et les colonnes gardent
+   leurs angles vifs, seules les images s'arrondissent. Une seule valeur pour
+   tout le site, pour qu'une vignette de vitrine et une planche de projet
+   parlent la même langue. */
+.swiss {
+  --rayon-image: 6px;
+}
+
+.swiss .vitrine-image,
+.swiss .work-couverture,
+.swiss .lab-carte img,
+.swiss .filmstrip img,
+.swiss .marquee-images img,
+.swiss .loupe img {
+  border-radius: var(--rayon-image);
+}
