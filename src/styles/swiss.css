@@ -2923,3 +2923,37 @@
     }
   }
 }
+
+/* L'image ne se contente pas de se poser : elle se déplie. Le cadre s'ouvre
+   depuis son bord bas et remonte jusqu'en haut, comme un store qu'on relève,
+   pendant que la photo se rétracte à l'intérieur. Deux gestes, un seul
+   mouvement : les deux sont accrochés au défilement, donc toujours d'accord.
+
+   Le « round » est répété dans les deux images-clés : sans lui, la découpe
+   redeviendrait rectangulaire le temps de la montée et l'angle arrondi
+   clignoterait. */
+@keyframes image-depliage {
+  from {
+    clip-path: inset(100% 0 0 0 round var(--rayon-image));
+  }
+  to {
+    clip-path: inset(0 0 0 0 round var(--rayon-image));
+  }
+}
+
+/* Le cadre se dépliant déjà, la carte n'a plus à monter : deux montées
+   superposées donneraient un flottement. Le fondu, lui, reste — c'est par lui
+   que le titre et la légende arrivent. */
+.swiss[data-reveal-ready] [data-reveal]:has(.cadre-image) {
+  transform: none;
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .swiss .cadre-image {
+      animation: image-depliage linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 40%;
+    }
+  }
+}
