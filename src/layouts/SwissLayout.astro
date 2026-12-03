@@ -226,7 +226,11 @@ const ogImage = new URL(image ?? '/og.png?v=3', Astro.site).href;
           const sombre = root.dataset.swissTheme === 'dark';
           const fond = sombre ? yNoir : yPapier;
           const vers = sombre ? PAPIER : NOIR;
-          if (contraste(y, fond) >= 4.5) {
+          // La norme demande 4,5:1. On vise légèrement au-dessus : le rouge
+          // tombait pile sur le seuil, sans la moindre réserve si l'encre du
+          // thème venait à bouger d'un cheveu.
+          const CIBLE = 4.6;
+          if (contraste(y, fond) >= CIBLE) {
             root.style.setProperty('--accent-texte', hex);
             return;
           }
@@ -234,7 +238,7 @@ const ogImage = new URL(image ?? '/og.png?v=3', Astro.site).href;
           let haut = 1;
           for (let i = 0; i < 18; i++) {
             const mi = (bas + haut) / 2;
-            if (contraste(luminanceRgb(melange(hex, vers, mi)), fond) >= 4.5) haut = mi;
+            if (contraste(luminanceRgb(melange(hex, vers, mi)), fond) >= CIBLE) haut = mi;
             else bas = mi;
           }
           const [r, v, b] = melange(hex, vers, haut);
