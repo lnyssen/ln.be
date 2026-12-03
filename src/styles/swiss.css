@@ -2900,11 +2900,13 @@
   transform-origin: center;
 }
 
-/* Une carte qui porte un visuel ne monte pas : le dézoom est déjà son
-   mouvement d'entrée, et deux gestes verticaux au même instant se marchent
-   dessus. Le fondu reste, et le filet de section continue de se tracer. */
+/* Une carte qui porte un visuel ne monte pas et ne fond pas : le dézoom est
+   son entrée, et il se suffit. L'image est là dès le départ, simplement
+   agrandie, et elle se pose au rythme du défilement. Le filet de section
+   continue de se tracer : il est horizontal, il ne concurrence rien. */
 .swiss[data-reveal-ready] [data-reveal]:has(.cadre-image) {
   transform: none;
+  opacity: 1;
 }
 
 /* Les navigateurs sans défilement animé gardent simplement une image posée :
