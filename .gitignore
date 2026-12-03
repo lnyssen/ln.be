@@ -6,3 +6,10 @@ dist/
 .env.production
 .vercel/
 .vercel
+
+# Outils d'atelier : réglages d'agents et brouillons, qui n'ont rien à faire
+# dans l'histoire du site.
+.agents/
+.claude/skills/
+docs/linkedin/
+skills-lock.json
