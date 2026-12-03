@@ -2856,16 +2856,18 @@
 /* Le cadre rogne et porte le rayon ; l'image bouge à l'intérieur sans
    emporter l'angle arrondi avec elle.
 
-   « hidden » plutôt que « clip », et un plan de composition à part : un
-   cadre arrondi qui rogne un enfant en mouvement est le cas où certains
-   navigateurs recalculent le masque à chaque image, et le recalcul se voit
-   comme une bande qui balaie la photo. Isoler le cadre et prévenir le
-   navigateur que l'enfant bougera lui fait préparer la découpe une fois
-   pour toutes. */
+   « clip » et non « hidden » : « hidden » ferait du cadre un conteneur de
+   défilement, et « view() » se mesure par rapport au conteneur le plus
+   proche — chaque image se mesurerait alors par rapport à son propre cadre,
+   où rien ne défile, et le dézoom resterait figé. « clip » rogne sans
+   créer ce conteneur.
+
+   Le plan de composition à part, lui, évite que le navigateur recalcule la
+   découpe arrondie à chaque trame. */
 .swiss .cadre-image,
 .swiss .vitrine-lien,
 .swiss .filmstrip figure:has(img[role='button']) {
-  overflow: hidden;
+  overflow: clip;
   border-radius: var(--rayon-image);
   isolation: isolate;
 }
@@ -2907,15 +2909,6 @@
   transform: scale(calc(var(--zoom-entree) * var(--zoom-survol)));
   transform-origin: center;
   will-change: transform;
-}
-
-/* Une carte qui porte un visuel ne monte pas et ne fond pas : le dézoom est
-   son entrée, et il se suffit. L'image est là dès le départ, simplement
-   agrandie, et elle se pose au rythme du défilement. Le filet de section
-   continue de se tracer : il est horizontal, il ne concurrence rien. */
-.swiss[data-reveal-ready] [data-reveal]:has(.cadre-image) {
-  transform: none;
-  opacity: 1;
 }
 
 /* Les navigateurs sans défilement animé gardent simplement une image posée :
