@@ -2860,6 +2860,19 @@
   --courbe-depliage: cubic-bezier(0.4, 0, 0.2, 1);
 }
 
+/* Sur téléphone, la même fraction tombe beaucoup plus tard. La course se
+   compte sur la hauteur de l'écran plus celle de la carte : un écran de
+   téléphone est long et les cartes y sont seules sur leur rang, si bien que
+   62 % représentent près de 650 px de pouce — l'image finissait de s'ouvrir
+   alors qu'elle était déjà remontée en haut de l'écran. On raccourcit la
+   course : le cadre finit maintenant de s'ouvrir quand la carte atteint le
+   milieu de l'écran, là où l'œil la regarde. */
+@media (max-width: 767px) {
+  .swiss {
+    --course-depliage: entry 0% cover 44%;
+  }
+}
+
 /* Le cadre rogne et porte le rayon ; l'image bouge à l'intérieur sans
    emporter l'angle arrondi avec elle.
 
