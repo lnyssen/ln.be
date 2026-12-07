@@ -2857,7 +2857,26 @@
      ici. La course est comptée en fraction du passage de la carte devant
      l'écran — plus elle est longue, plus le geste est lent. */
   --course-depliage: entry 0% cover 62%;
-  --courbe-depliage: cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* Courbe douce et symétrique, proche d'une sinusoïde. Celle d'avant
+     partait lentement puis se précipitait au milieu : l'avancement du pli
+     ne suivait pas la montée de la carte, et ce décrochage se sentait.
+     Celle-ci avance presque au prorata. */
+  --courbe-depliage: cubic-bezier(0.4, 0, 0.6, 1);
+
+  /* De combien le coin haut-droit part plus bas que le gauche. 100 % = pas
+     de décalage, le pli monte droit. Chaque point au-dessus est un retard
+     de la droite sur la gauche, compté en fraction de la hauteur du cadre. */
+  --retard-pli: 125%;
+}
+
+/* Sur bureau les cartes sont larges et basses : à retard égal, la pente y
+   est bien plus molle que sur un téléphone. On creuse donc le décalage là
+   où il y a de la largeur pour le montrer. */
+@media (min-width: 768px) {
+  .swiss {
+    --retard-pli: 155%;
+  }
 }
 
 /* Sur téléphone, la même fraction tombe beaucoup plus tard. La course se
@@ -2957,14 +2976,14 @@
    D'où le polygone plutôt qu'un « inset » : seul un polygone sait pencher
    son bord haut. Quatre points de part et d'autre, dans le même ordre,
    sans quoi le navigateur refuserait d'interpoler. Le point haut-droit
-   part à 120 % — hors du cadre, donc invisible — et c'est exactement ce
-   retard-là qui fait le décalage.
+   part plus bas que le gauche — hors du cadre, donc invisible — et c'est
+   exactement ce retard-là qui fait le décalage.
 
    Le rayon des angles, lui, n'est plus porté par la découpe : le cadre le
    tient déjà par son « overflow » arrondi, et les deux se superposent. */
 @keyframes image-depliage {
   from {
-    clip-path: polygon(0% 100%, 100% 120%, 100% 100%, 0% 100%);
+    clip-path: polygon(0% 100%, 100% var(--retard-pli), 100% 100%, 0% 100%);
   }
   to {
     clip-path: polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%);
