@@ -2863,8 +2863,14 @@
      même pas. En « cover » des deux côtés, décaler, c'est glisser la
      fenêtre sans en changer la durée. « cover 0 % » et « entry 0 % » sont
      le même instant : celui où le haut de la carte touche le bas de
-     l'écran. */
-  --course-depliage: cover 0% cover 62%;
+     l'écran.
+
+     62 % finissaient trop tard : sur un écran de 800 px, avec des cartes
+     de 323 px, la course vaut 1123 px, et 62 % laissaient le cadre
+     achever de s'ouvrir alors que la carte n'était plus qu'à une
+     centaine de pixels du haut de l'écran — l'œil l'avait déjà quittée.
+     48 % la font finir vers le tiers haut, là où on la regarde encore. */
+  --course-depliage: cover 0% cover 48%;
 
   /* Courbe douce et symétrique, proche d'une sinusoïde. Celle d'avant
      partait lentement puis se précipitait au milieu : l'avancement du pli
@@ -2884,17 +2890,15 @@
 @media (min-width: 768px) {
   .swiss .work-grille > :nth-child(even),
   .swiss .lab-grille > :nth-child(even) {
-    --course-depliage: cover 8% cover 70%;
+    --course-depliage: cover 8% cover 56%;
   }
 }
 
-/* Sur téléphone, la même fraction tombe beaucoup plus tard. La course se
+/* Sur téléphone, la même fraction tombe plus tard encore. La course se
    compte sur la hauteur de l'écran plus celle de la carte : un écran de
-   téléphone est long et les cartes y sont seules sur leur rang, si bien que
-   62 % représentent près de 650 px de pouce — l'image finissait de s'ouvrir
-   alors qu'elle était déjà remontée en haut de l'écran. On raccourcit la
-   course : le cadre finit maintenant de s'ouvrir quand la carte atteint le
-   milieu de l'écran, là où l'œil la regarde. */
+   téléphone est long et les cartes y sont seules sur leur rang. On
+   raccourcit donc un peu plus qu'au-dessus : le cadre finit de s'ouvrir
+   quand la carte atteint le milieu de l'écran, là où l'œil la regarde. */
 @media (max-width: 767px) {
   .swiss {
     --course-depliage: cover 0% cover 44%;
