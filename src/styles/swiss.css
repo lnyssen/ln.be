@@ -2383,30 +2383,15 @@
   text-box: trim-end cap alphabetic;
 }
 
-/* Le titre d'accueil passe sur trois lignes tant que « Human experiences »
-   ne tient pas sur une seule : à 11vw, il ne tient qu'une fois le corps
-   plafonné, à partir de 1440 px. */
-.swiss .titre-coupe { display: none; }
+/* Le titre d'accueil tient ses quatre lignes à toute largeur : un mot par
+   ligne ou presque, et la même silhouette du téléphone au grand écran. Les
+   coupes sont donc celles du balisage, sans condition — ce qui retire du même
+   coup deux seuils à tenir à jour.
 
-@media (max-width: 1439px) {
-  .swiss .titre-coupe { display: inline; }
-}
-
-/* « Inclusive brands » est plus long que ce qu'il remplaçait, et les lignes
-   du titre ne se replient pas d'elles-mêmes : le script les enferme chacune
-   dans un bloc insécable, seuls les retours du balisage coupent.
-
-   Le seuil est mesuré, non supposé. Passé 1236 px le corps est plafonné :
-   la ligne garde alors 1204 px quelle que soit la fenêtre, tandis que la
-   mesure vaut la largeur moins 80 px de gouttières. Elle tient donc à partir
-   de 1284 px — et jamais en dessous, où le corps suit la largeur sans que
-   les gouttières la suivent. On coupe sous 1340 px, ce qui laisse 56 px de
-   marge plutôt que les trois pixels d'un seuil posé au plus juste. */
-.swiss .titre-coupe-nom { display: none; }
-
-@media (max-width: 1339px) {
-  .swiss .titre-coupe-nom { display: inline; }
-}
+   Rien ne se replie tout seul : le script qui découpe les lettres enferme
+   chaque ligne dans un bloc insécable. Mais aucune de ces quatre ne force la
+   mesure — la plus longue, « experiences. », en occupe les trois quarts sur
+   téléphone, là où elle est le plus à l'étroit. */
 
 /* La capsule des outils glisse hors de l'écran pendant la lecture. */
 .swiss .swiss-dock {
@@ -2788,13 +2773,20 @@
   backdrop-filter: none;
   border: 0;
   border-radius: 0;
-  /* La hauteur est dite, et non laissée au contenu : c'est elle qui se
-     retire au défilement, et il faut pouvoir la compenser au pixel. Elle
-     vaut ce que valait l'addition d'avant — 14 px d'air, le logo, 30 px
-     d'air, soit autant sous le logo qu'au-dessus en comptant les 16 px de la
-     barre. */
-  padding: 0;
-  height: calc(var(--barre-pleine) - var(--barre-retrait));
+  /* Autant d'air sous le logo qu'au-dessus. Le haut en compte deux : les
+     16 px que la barre pose elle-même, puis ce que la pilule ajoute. C'est
+     donc --air moins 16 en haut, et --air tout entier en bas.
+
+     L'air est dit, la hauteur en découle — et non l'inverse. Une hauteur
+     fixe avec centrage paraît plus simple, mais elle ne sait rien des 16 px
+     de la barre : elle répartissait 22 px de part et d'autre du logo, qui en
+     avait alors 38 au-dessus et 22 en dessous.
+
+     Le contenu, lui, est centré : l'air autour du logo reste donc égal quelle
+     que soit sa hauteur, même quand les commandes, plus hautes que lui,
+     mènent la mesure. */
+  padding: calc(var(--air) - 16px) 0 var(--air);
+  height: calc(2 * var(--air) + var(--bloc) - 16px);
 }
 
 /* En descendant, la barre se resserre et ne garde que le sigle ; en
@@ -2807,27 +2799,49 @@
    deux lisent la même variable et partagent la durée et la courbe, si bien
    que leur somme est constante à chaque image, et pas seulement aux deux
    bouts. */
+/* Trois mesures disent la barre, et tout le reste s'en déduit : l'air de part
+   et d'autre, la hauteur du bloc central, celle du logo.
+
+   Le bloc n'est pas le logo. Les commandes font 38 px et mènent la mesure dès
+   que le logo passe en dessous — c'est le bloc qui est centré, le logo est
+   centré dedans, et son air reste donc égal quelle que soit sa hauteur. Le
+   bloc est dit plutôt que calculé par un « max » sur le logo : un max fait un
+   coude au milieu de la transition, et la somme avec la marge de compensation
+   dériverait de près de trois pixels le temps du geste. */
 .swiss [data-swiss-header] {
-  --barre-pleine: 82px;
-  --barre-retrait: 0px;
+  --air-pleine: 30px;
+  --bloc-pleine: 38px;
+  --air: var(--air-pleine);
+  --bloc: var(--bloc-pleine);
   --logo-h: 38px;
 }
 
 .swiss[data-entete="compact"]:not(.menu-open) [data-swiss-header] {
-  --barre-retrait: 24px;
+  --air: 20px;
+  --bloc: 38px;
   --logo-h: 30px;
 }
 
 @media (min-width: 768px) {
   .swiss [data-swiss-header] {
-    --barre-pleine: 90px;
+    --bloc-pleine: 46px;
     --logo-h: 46px;
   }
 
   .swiss[data-entete="compact"]:not(.menu-open) [data-swiss-header] {
-    --barre-retrait: 26px;
     --logo-h: 34px;
   }
+}
+
+/* Ce que la barre perd en se resserrant : deux fois l'air repris, plus ce que
+   le bloc a rendu. Le retrait n'est pas une valeur à tenir à jour en face des
+   autres — il se déduit d'elles, et suivra si on les change. Les deux termes
+   sont linéaires, donc la somme hauteur + marge est constante à chaque image
+   du geste, et pas seulement à ses deux bouts. */
+.swiss [data-swiss-header] {
+  --barre-retrait: calc(
+    2 * (var(--air-pleine) - var(--air)) + (var(--bloc-pleine) - var(--bloc))
+  );
 }
 
 .swiss body > header[data-swiss-header] {
@@ -2859,7 +2873,12 @@
   opacity: 0;
 }
 
-.swiss [data-swiss-header] .header-pill,
+.swiss [data-swiss-header] .header-pill {
+  transition:
+    padding 280ms cubic-bezier(0.2, 0.7, 0.2, 1),
+    height 280ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
 .swiss [data-swiss-header] .header-pill > :first-child svg {
   transition: height 280ms cubic-bezier(0.2, 0.7, 0.2, 1);
 }
