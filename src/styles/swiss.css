@@ -2857,23 +2857,7 @@
      ici. La course est comptée en fraction du passage de la carte devant
      l'écran — plus elle est longue, plus le geste est lent. */
   --course-depliage: entry 0% cover 62%;
-  /* Courbe douce et symétrique, proche d'une sinusoïde : elle démarre et
-     s'arrête sans à-coup, sans pour autant se précipiter au milieu. Une
-     courbe plus mordante donnait l'inverse de ce qu'on cherche — le pli
-     expédiait les deux tiers du chemin dans le premier quart. */
-  --courbe-depliage: cubic-bezier(0.4, 0, 0.6, 1);
-
-  /* L'angle du pli. Un dégradé CSS progresse le long d'un vecteur, et c'est
-     le bout opposé qui devient transparent le premier : pour que la gauche
-     se dévoile avant la droite, il faut donc que le vecteur pointe vers la
-     droite, c'est-à-dire un angle positif. Plus il est franc, plus le
-     décalage se voit — sur une carte en trois-deux, 14° font retomber le
-     bord droit d'un bon tiers de la hauteur derrière le gauche. */
-  --angle-pli: 14deg;
-
-  /* La largeur de la bande où l'image apparaît. C'est elle qui remplace le
-     bord net d'une découpe par un fondu. */
-  --flou-pli: 30%;
+  --courbe-depliage: cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 /* Sur téléphone, la même fraction tombe beaucoup plus tard. La course se
@@ -2965,30 +2949,25 @@
    pendant que la photo se rétracte à l'intérieur. Deux gestes, un seul
    mouvement : les deux sont accrochés au défilement, donc toujours d'accord.
 
-   Le pli n'est pas une découpe mais un masque dégradé, et c'est ce qui
-   change tout : une découpe ne sait faire qu'un bord net, qui balaie la
-   photographie comme une lame. Un dégradé a un bord qui respire — l'image
-   se révèle sur une bande, au lieu d'être tranchée.
+   Le bord qui remonte est oblique : la gauche part la première, la droite
+   la suit avec un cinquième de course de retard, et les deux se rejoignent
+   à l'arrivée. Le pli se referme donc en se redressant, au lieu de monter
+   tout droit.
 
-   Le dégradé est pris en biais : ses lignes de niveau penchent d'autant que
-   lui, si bien que la gauche franchit le seuil avant la droite. Le décalage
-   et le fondu sortent donc du même mécanisme, et un seul réglage — l'angle
-   — commande l'obliquité.
+   D'où le polygone plutôt qu'un « inset » : seul un polygone sait pencher
+   son bord haut. Quatre points de part et d'autre, dans le même ordre,
+   sans quoi le navigateur refuserait d'interpoler. Le point haut-droit
+   part à 120 % — hors du cadre, donc invisible — et c'est exactement ce
+   retard-là qui fait le décalage.
 
-   La variable est déclarée en pourcentage, sans quoi le navigateur ne
-   saurait pas l'interpoler et le masque sauterait d'un état à l'autre. */
-@property --pli {
-  syntax: "<percentage>";
-  inherits: false;
-  initial-value: 0%;
-}
-
+   Le rayon des angles, lui, n'est plus porté par la découpe : le cadre le
+   tient déjà par son « overflow » arrondi, et les deux se superposent. */
 @keyframes image-depliage {
   from {
-    --pli: 0%;
+    clip-path: polygon(0% 100%, 100% 120%, 100% 100%, 0% 100%);
   }
   to {
-    --pli: calc(100% + var(--flou-pli));
+    clip-path: polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%);
   }
 }
 
@@ -2999,20 +2978,9 @@
   transform: none;
 }
 
-/* Le masque ne vit qu'ici, à l'intérieur de la garde : sans l'animation, la
-   variable resterait à zéro et le masque cacherait l'image pour de bon. Un
-   navigateur qui ne sait pas animer au défilement n'a donc pas de masque du
-   tout, et montre simplement la photo. */
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
     .swiss .cadre-image {
-      --masque-pli: linear-gradient(
-        var(--angle-pli),
-        #000 calc(var(--pli) - var(--flou-pli)),
-        transparent var(--pli)
-      );
-      -webkit-mask-image: var(--masque-pli);
-      mask-image: var(--masque-pli);
       animation: image-depliage var(--courbe-depliage) both;
       animation-timeline: view();
       animation-range: var(--course-depliage);
