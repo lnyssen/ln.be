@@ -2392,6 +2392,22 @@
   .swiss .titre-coupe { display: inline; }
 }
 
+/* « Inclusive brands » est plus long que ce qu'il remplaçait, et les lignes
+   du titre ne se replient pas d'elles-mêmes : le script les enferme chacune
+   dans un bloc insécable, seuls les retours du balisage coupent.
+
+   Le seuil est mesuré, non supposé. Passé 1236 px le corps est plafonné :
+   la ligne garde alors 1204 px quelle que soit la fenêtre, tandis que la
+   mesure vaut la largeur moins 80 px de gouttières. Elle tient donc à partir
+   de 1284 px — et jamais en dessous, où le corps suit la largeur sans que
+   les gouttières la suivent. On coupe sous 1340 px, ce qui laisse 56 px de
+   marge plutôt que les trois pixels d'un seuil posé au plus juste. */
+.swiss .titre-coupe-nom { display: none; }
+
+@media (max-width: 1339px) {
+  .swiss .titre-coupe-nom { display: inline; }
+}
+
 /* La capsule des outils glisse hors de l'écran pendant la lecture. */
 .swiss .swiss-dock {
   transition: translate 320ms cubic-bezier(0.2, 0.7, 0.2, 1), opacity 320ms;
@@ -2772,19 +2788,102 @@
   backdrop-filter: none;
   border: 0;
   border-radius: 0;
-  /* Autant d'air sous le logo qu'au-dessus : les 16 px de la barre plus les
-     14 px de la pilule, soit 30 px de chaque côté. */
-  padding: 14px 0 30px;
+  /* La hauteur est dite, et non laissée au contenu : c'est elle qui se
+     retire au défilement, et il faut pouvoir la compenser au pixel. Elle
+     vaut ce que valait l'addition d'avant — 14 px d'air, le logo, 30 px
+     d'air, soit autant sous le logo qu'au-dessus en comptant les 16 px de la
+     barre. */
+  padding: 0;
+  height: calc(var(--barre-pleine) - var(--barre-retrait));
+}
+
+/* En descendant, la barre se resserre et ne garde que le sigle ; en
+   remontant, elle se rouvre. Deux valeurs suffisent à le dire, et la barre
+   est entière tant qu'on n'a pas quitté le haut de la page.
+
+   Le retrait est compensé par une marge de même mesure sous la barre. Elle
+   est « sticky », donc dans le flux : sans cette marge, la page entière
+   remonterait de la hauteur perdue au moment où la barre se resserre. Les
+   deux lisent la même variable et partagent la durée et la courbe, si bien
+   que leur somme est constante à chaque image, et pas seulement aux deux
+   bouts. */
+.swiss [data-swiss-header] {
+  --barre-pleine: 82px;
+  --barre-retrait: 0px;
+  --logo-h: 38px;
+}
+
+.swiss[data-entete="compact"]:not(.menu-open) [data-swiss-header] {
+  --barre-retrait: 24px;
+  --logo-h: 30px;
+}
+
+@media (min-width: 768px) {
+  .swiss [data-swiss-header] {
+    --barre-pleine: 90px;
+    --logo-h: 46px;
+  }
+
+  .swiss[data-entete="compact"]:not(.menu-open) [data-swiss-header] {
+    --barre-retrait: 26px;
+    --logo-h: 34px;
+  }
+}
+
+.swiss body > header[data-swiss-header] {
+  margin-bottom: var(--barre-retrait);
 }
 
 /* Le nom prend plus de place : il est seul à porter la barre. */
 .swiss [data-swiss-header] .header-pill > :first-child svg {
-  height: 38px;
+  height: var(--logo-h);
 }
 
-@media (min-width: 768px) {
-  .swiss [data-swiss-header] .header-pill > :first-child svg {
-    height: 46px;
+/* Le sigle reste, le nom s'efface. Le logo est d'un seul tracé : plutôt que
+   d'en servir une seconde copie réduite, on éteint tout ce qui n'est pas le
+   monogramme. Sa boîte garde sa largeur, ce qui ne déplace rien — la barre
+   répartit ses deux groupes aux extrémités, le droit ne dépend pas du
+   gauche. */
+.swiss [data-swiss-header] .header-pill > :first-child svg > g > g > :not(.logo-mark) {
+  transition: opacity 260ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.swiss[data-entete="compact"]:not(.menu-open)
+  [data-swiss-header]
+  .header-pill
+  > :first-child
+  svg
+  > g
+  > g
+  > :not(.logo-mark) {
+  opacity: 0;
+}
+
+.swiss [data-swiss-header] .header-pill,
+.swiss [data-swiss-header] .header-pill > :first-child svg {
+  transition: height 280ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+/* La barre garde la transition qu'elle avait déjà : cette règle est plus
+   forte que celle qui la porte, et l'écraser lui ôterait son retrait. */
+.swiss body > header[data-swiss-header] {
+  transition:
+    margin-bottom 280ms cubic-bezier(0.2, 0.7, 0.2, 1),
+    translate 320ms cubic-bezier(0.2, 0.7, 0.2, 1),
+    opacity 320ms;
+}
+
+/* En mouvement réduit, la barre change d'état sans le jouer : elle se
+   resserre d'un coup, et le nom disparaît de même. */
+@media (prefers-reduced-motion: reduce) {
+  .swiss [data-swiss-header] .header-pill,
+  .swiss [data-swiss-header] .header-pill > :first-child svg,
+  .swiss [data-swiss-header] .header-pill > :first-child svg > g > g > :not(.logo-mark) {
+    transition: none;
+  }
+
+  .swiss body > header[data-swiss-header] {
+    transition: opacity 240ms;
   }
 }
 
@@ -3082,4 +3181,22 @@
       animation-range: var(--course-depliage);
     }
   }
+}
+
+/* Le geste ne se joue qu'une fois. Accroché au défilement, il est réversible
+   par nature : en remontant la page, les images se repliaient et le dézoome
+   repartait en arrière. Le script retire l'animation à l'instant exact où
+   elle s'achève — le navigateur émet « finish » quand la course atteint sa
+   fin — et pose ce drapeau.
+
+   Rien ne bouge au moment où l'animation est ôtée : les valeurs qu'elle
+   laissait à la fin sont aussi celles que les règles donnent sans elle. Le
+   cadre n'a plus de découpe, mais son « overflow: clip » et son rayon
+   tiennent le même rôle ; et --zoom-entree retrouve sa valeur initiale, 1,
+   qui est justement celle de la dernière image-clé. Le zoom de survol, lui,
+   continue de jouer : il est porté par l'autre facteur. */
+.swiss .cadre-image[data-pose],
+.swiss .cadre-image img[data-pose],
+.swiss .filmstrip img[role='button'][data-pose] {
+  animation: none;
 }

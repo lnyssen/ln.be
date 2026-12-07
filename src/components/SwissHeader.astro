@@ -274,6 +274,74 @@ const pages = [
 </script>
 
 <script is:inline>
+  // La barre se resserre quand on descend et se rouvre quand on remonte : en
+  // descendant, elle ne garde que le sigle. L'état est porté par la racine,
+  // la feuille de style fait le reste — ce script ne décide que du sens.
+  (() => {
+    if (window.__swissEntete) return;
+    window.__swissEntete = true;
+
+    const racine = document.documentElement;
+
+    // Au-dessus de cette hauteur, la barre est toujours entière : en haut de
+    // page il n'y a rien à gagner à la resserrer, et on y arrive par le haut.
+    const REPOS = 80;
+
+    // Il faut un geste franc pour la faire changer d'état. Sans ce seuil,
+    // quelques pixels de tremblement du pavé tactile, ou le rebond élastique
+    // en bout de page, la feraient battre.
+    const SEUIL = 12;
+
+    let dernier = Math.max(0, scrollY);
+    let ancre = dernier;
+    let sens = 0;
+    let enAttente = false;
+
+    const juger = () => {
+      enAttente = false;
+      const y = Math.max(0, scrollY);
+      const pas = y - dernier;
+      dernier = y;
+
+      if (y <= REPOS) {
+        racine.removeAttribute('data-entete');
+        ancre = y;
+        sens = 0;
+        return;
+      }
+
+      if (pas === 0) return;
+
+      // Le seuil se compte depuis le point de rebroussement, et non depuis le
+      // haut de la page : repartir dans l'autre sens remet le compteur à zéro,
+      // sans quoi un long défilement rendrait le retour instantané.
+      const nouveauSens = Math.sign(pas);
+      if (nouveauSens !== sens) {
+        sens = nouveauSens;
+        ancre = y;
+        return;
+      }
+
+      if (Math.abs(y - ancre) < SEUIL) return;
+      if (sens > 0) racine.setAttribute('data-entete', 'compact');
+      else racine.removeAttribute('data-entete');
+    };
+
+    addEventListener(
+      'scroll',
+      () => {
+        if (enAttente) return;
+        enAttente = true;
+        requestAnimationFrame(juger);
+      },
+      { passive: true }
+    );
+
+    // Arrivée sur une ancre, ou retour en arrière du navigateur : la page
+    // peut s'ouvrir déjà descendue.
+    juger();
+  })();
+
   // La pastille suit le repère survolé et revient sur la page courante. Elle
   // est mesurée plutôt que devinée : largeurs et positions varient avec la
   // longueur des mots et le format de l'écran.
