@@ -223,7 +223,10 @@ function domainLabel(link: string) {
           {
             rendered.map(({ project, slug, couverture }) => (
               <a href={`/work/${slug}`} class="work-carte group" data-slug={slug} data-reveal>
-                {couverture && (
+                {couverture ? (
+                  /* Le titre est posé sur la photographie, pas sous elle : il
+                     est donc à l'intérieur du cadre, et se découvre avec elle
+                     quand le cadre se déplie. */
                   <div class="cadre-image">
                     <Image
                       src={couverture}
@@ -235,12 +238,13 @@ function domainLabel(link: string) {
                       loading="lazy"
                       class="work-couverture aspect-[3/2] w-full object-cover"
                     />
+                    <h3 class="work-titre swiss-row-title">{project.data.title}</h3>
                   </div>
+                ) : (
+                  /* Sans visuel, rien sur quoi poser le titre : il reprend sa
+                     place de ligne, sous la carte. */
+                  <h3 class="work-titre-nu swiss-row-title">{project.data.title}</h3>
                 )}
-                <div class="work-legende">
-                  <h3 class="swiss-row-title min-w-0">{project.data.title}</h3>
-                  <SwissArrow direction="right" size={20} />
-                </div>
               </a>
             ))
           }
