@@ -1028,9 +1028,9 @@ const ogImage = new URL(image ?? '/og.png?v=6', Astro.site).href;
         ['brands', 'identities', 'systems', 'stories'],
         ['experiences', 'interfaces', 'tools', 'objects'],
       ];
-      const POSE = 1300; // le temps de lire un mot avant le suivant
-      const MONTEE = 200; // le mot sort par le haut
-      const ARRIVEE = 300; // le suivant le remplace en venant du bas
+      const POSE = 1000; // le temps de lire un mot avant le suivant
+      const MONTEE = 170; // le mot sort par le haut
+      const ARRIVEE = 250; // le suivant le remplace en venant du bas
 
       // Réécrit une ligne du titre et refait ce que le découpage avait fait :
       // les signes de l'ancien mot quittent le tableau, ceux du nouveau y
