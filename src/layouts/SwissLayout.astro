@@ -1028,7 +1028,9 @@ const ogImage = new URL(image ?? '/og.png?v=6', Astro.site).href;
         ['brands', 'identities', 'systems', 'stories'],
         ['experiences', 'interfaces', 'tools', 'objects'],
       ];
-      const POSE = 3000; // le temps de lire un mot avant le suivant
+      const POSE = 1300; // le temps de lire un mot avant le suivant
+      const MONTEE = 200; // le mot sort par le haut
+      const ARRIVEE = 300; // le suivant le remplace en venant du bas
 
       // Réécrit une ligne du titre et refait ce que le découpage avait fait :
       // les signes de l'ancien mot quittent le tableau, ceux du nouveau y
@@ -1049,26 +1051,47 @@ const ogImage = new URL(image ?? '/og.png?v=6', Astro.site).href;
         measure();
       };
 
+      // Le mot roule : l'ancien sort par le haut, le suivant monte du bas pour
+      // prendre sa place. La ligne est fermée le temps du tour, pour que les
+      // lettres soient coupées net à ses bords au lieu de flotter par-dessus le
+      // reste du titre — les capitales ne descendent pas sous la ligne de base,
+      // ce que la ligne laisse dépasser est de l'espace vide.
+      const lettresDe = (ligne) => glyphs.filter((g) => ligne.contains(g.el)).map((g) => g.el);
+
       const echanger = async (ligne, mot) => {
-        const sortie = ligne.animate(
-          [
-            { opacity: 1, transform: 'none' },
-            { opacity: 0, transform: 'translateY(-0.1em)' },
-          ],
-          { duration: 200, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' },
+        const h = ligne.getBoundingClientRect().height;
+        ligne.style.overflow = 'hidden';
+        const sortie = lettresDe(ligne).map((el) =>
+          el.animate([{ transform: 'none' }, { transform: `translateY(${-h}px)` }], {
+            duration: MONTEE,
+            easing: 'cubic-bezier(0.55, 0, 1, 0.45)',
+            fill: 'forwards',
+          }),
         );
-        await sortie.finished;
+        await Promise.race([
+          Promise.all(sortie.map((a) => a.finished)).catch(() => {}),
+          new Promise((r) => setTimeout(r, MONTEE * 3)),
+        ]);
         remplacerLigne(ligne, mot);
         // Une animation figée sur sa dernière image l'emporterait sur tout ce
         // qui suit : elle doit être annulée, et l'entrée lancée dans la foulée.
-        sortie.cancel();
-        ligne.animate(
-          [
-            { opacity: 0, transform: 'translateY(0.1em)' },
-            { opacity: 1, transform: 'none' },
-          ],
-          { duration: 260, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+        for (const a of sortie) a.cancel();
+        const entree = lettresDe(ligne).map((el) =>
+          el.animate([{ transform: `translateY(${h}px)` }, { transform: 'none' }], {
+            duration: ARRIVEE,
+            easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
+          }),
         );
+        // Une fenêtre masquée par une autre voit ses animations gelées sans
+        // être pour autant déclarée cachée : le mot resterait hors champ et la
+        // suite ne viendrait jamais. Passé le temps qu'il aurait fallu, on
+        // pose le mot à sa place et la série continue.
+        await Promise.race([
+          Promise.all(entree.map((a) => a.finished)).catch(() => {}),
+          new Promise((r) => setTimeout(r, ARRIVEE * 3)),
+        ]);
+        for (const a of entree) if (a.playState !== 'finished') a.finish();
+        ligne.style.overflow = '';
       };
 
       let rotationLancee = false;
