@@ -12,6 +12,11 @@ const projects = defineCollection({
     images: z
       .array(z.union([z.string(), z.object({ src: z.string(), alt: z.string() })]))
       .default([]),
+    // La photo de la carte dans « Selected work », quand on en veut une autre
+    // que celle choisie par défaut : « cover: /images/x.jpg ». Sans ce champ,
+    // c'est le deuxième visuel de la liste ci-dessus, le premier étant déjà
+    // dans la bande du haut.
+    cover: z.string().optional(),
     link: z.string().optional(),
   }),
 });

@@ -12,25 +12,35 @@ const projects = (await getCollection('projects')).sort(
   (a, b) => a.data.order - b.data.order
 );
 
+// Le chemin d'un visuel, qu'il soit écrit « - /images/x.jpg » ou avec son alt.
+const chemin = (visuel: string | { src: string } | undefined) =>
+  typeof visuel === 'string' ? visuel : visuel?.src;
+
 const rendered = projects.map((project) => {
   const slug = String(project.data.slug ?? (project as any).slug ?? project.id).replace(/\.md$/, '');
-  // La carte montre le deuxième visuel : le premier est déjà dans la vitrine.
-  const visuel = project.data.images?.[1] ?? project.data.images?.[0];
-  const couverture = resolveImage(typeof visuel === 'string' ? visuel : visuel?.src);
-  return { project, slug, couverture };
+  // La carte montre le visuel nommé par « cover », sinon le deuxième de la
+  // liste, le premier étant pris par la vitrine.
+  const chemins = (project.data.images ?? []).map(chemin).filter(Boolean) as string[];
+  const couvertureSrc = project.data.cover ?? chemins[1] ?? chemins[0];
+  // La vitrine prend le premier visuel qui n'est pas déjà la couverture : la
+  // même image ne se montre pas deux fois sur la page d'accueil.
+  const vitrineSrc = chemins.find((c) => c !== couvertureSrc) ?? chemins[0];
+  return {
+    project,
+    slug,
+    couverture: resolveImage(couvertureSrc),
+    vitrineAsset: resolveImage(vitrineSrc),
+  };
 });
 
-// La bande d'images : le premier visuel de chaque projet, dans l'ordre de
-// l'index. C'est ce qu'on voit en arrivant, avant même d'ouvrir une ligne.
+// La bande d'images, dans l'ordre de l'index. C'est ce qu'on voit en
+// arrivant, avant même d'ouvrir une ligne.
 const vitrine = rendered
-  .map(({ project, slug }) => {
-    const premiere = project.data.images?.[0];
-    return {
-      slug,
-      title: project.data.title,
-      asset: resolveImage(typeof premiere === 'string' ? premiere : premiere?.src),
-    };
-  })
+  .map(({ project, slug, vitrineAsset }) => ({
+    slug,
+    title: project.data.title,
+    asset: vitrineAsset,
+  }))
   .filter((v) => v.asset !== null);
 
 const skills = [
