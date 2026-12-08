@@ -12,6 +12,7 @@ images:
     alt: "The brochure on a marble side table, city lights on the cover."
   - src: "/images/silicones-europe-4.jpg"
     alt: "Two silicone wristbands, one cream, one navy, printed with the logo."
+cover: "/images/silicones-europe-1.jpg"
 link: "https://www.silicones.eu/"
 ---
 

@@ -12,6 +12,7 @@ images:
     alt: "A kraft Mandaï shipping box leaning against a white wall, printed in violet with the shop's line and address."
   - src: "/images/mandai-distribution-4.jpg"
     alt: "A black and violet Mandaï sticker wrapped around a worn scaffolding pole, among chipped red and yellow paint."
+cover: "/images/mandai-distribution-1.jpg"
 link: "https://mandai.be/"
 ---
 
