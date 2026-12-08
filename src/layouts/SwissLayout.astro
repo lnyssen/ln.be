@@ -323,6 +323,28 @@ const ogImage = new URL(image ?? '/og.png?v=6', Astro.site).href;
             sessionStorage.setItem('swiss-logo-vu', '1');
           }
         } catch {}
+
+        // « logo-draw » ne décrit qu'un passage : le temps du tracé. Elle doit
+        // partir ensuite, sinon l'animation du nom, qui se fige sur sa
+        // dernière image, garde la typo à pleine opacité — et une animation
+        // terminée l'emporte sur une déclaration ordinaire. L'en-tête réduit
+        // ne pouvait alors plus masquer le nom, et le visiteur gardait le
+        // lockup entier en haut de page pour toute sa session.
+        (() => {
+          const racine = document.documentElement;
+          if (!racine.classList.contains('logo-draw')) return;
+          const fini = () => racine.classList.remove('logo-draw');
+          // Sans mouvement, le tracé n'a pas lieu : rien à attendre.
+          if (matchMedia('(prefers-reduced-motion: reduce)').matches) return fini();
+          // « logo-nom » est la dernière des trois à s'achever.
+          addEventListener(
+            'animationend',
+            (e) => {
+              if (e.animationName === 'logo-nom') fini();
+            },
+            { capture: true }
+          );
+        })();
       })();
     </script>
 
@@ -997,10 +1019,97 @@ const ogImage = new URL(image ?? '/og.png?v=6', Astro.site).href;
         racine.classList.remove('titre-intro');
       };
 
+      // Les deux noms du titre tournent : le visiteur lit le spectre du
+      // métier sans qu'on ait eu à le lister. Le premier mot de chaque série
+      // est celui du balisage — celui des cartes de partage et des bannières.
+      // La rotation y revient et s'y arrête : une boucle sans fin finit par
+      // fatiguer, et la page doit se poser sur sa formulation d'origine.
+      const SERIES = [
+        ['brands', 'identities', 'systems', 'stories'],
+        ['experiences', 'interfaces', 'tools', 'objects'],
+      ];
+      const POSE = 3000; // le temps de lire un mot avant le suivant
+
+      // Réécrit une ligne du titre et refait ce que le découpage avait fait :
+      // les signes de l'ancien mot quittent le tableau, ceux du nouveau y
+      // entrent à leur place dans l'ordre du document, puis le crénage, la
+      // hauteur figée et la géométrie de repos sont relevés.
+      const remplacerLigne = (ligne, mot) => {
+        ligne.innerHTML = `${mot}<span class="titre-point">.</span>`;
+        precedent = null;
+        split(ligne);
+        for (let i = glyphs.length - 1; i >= 0; i--) {
+          if (!h1.contains(glyphs[i].el)) glyphs.splice(i, 1);
+        }
+        glyphs.sort((a, b) =>
+          a.el.compareDocumentPosition(b.el) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1,
+        );
+        crener();
+        figerHauteur();
+        measure();
+      };
+
+      const echanger = async (ligne, mot) => {
+        const sortie = ligne.animate(
+          [
+            { opacity: 1, transform: 'none' },
+            { opacity: 0, transform: 'translateY(-0.1em)' },
+          ],
+          { duration: 200, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' },
+        );
+        await sortie.finished;
+        remplacerLigne(ligne, mot);
+        // Une animation figée sur sa dernière image l'emporterait sur tout ce
+        // qui suit : elle doit être annulée, et l'entrée lancée dans la foulée.
+        sortie.cancel();
+        ligne.animate(
+          [
+            { opacity: 0, transform: 'translateY(0.1em)' },
+            { opacity: 1, transform: 'none' },
+          ],
+          { duration: 260, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+        );
+      };
+
+      let rotationLancee = false;
+      const tourner = () => {
+        if (rotationLancee || location.pathname !== '/') return;
+        // Les lignes sont retrouvées par leur mot : sur une autre page, ou si
+        // le titre change un jour, rien ne se déclenche.
+        const cibles = SERIES.map((serie) =>
+          lignesTitre.find((l) => l.textContent.trim().toLowerCase().startsWith(serie[0])),
+        );
+        if (cibles.some((c) => !c)) return;
+        rotationLancee = true;
+
+        // Les deux mots ne changent jamais ensemble : l'œil ne saurait plus
+        // où regarder, et la phrase se perdrait. Ils alternent.
+        const etapes = [];
+        for (let i = 1; i < SERIES[0].length; i++) {
+          etapes.push([0, i], [1, i]);
+        }
+        etapes.push([0, 0], [1, 0]); // retour au titre d'origine
+
+        let n = 0;
+        const suivant = async () => {
+          if (n >= etapes.length) return;
+          // Rien ne tourne dans un onglet caché : on attend son retour.
+          if (document.hidden) {
+            document.addEventListener('visibilitychange', suivant, { once: true });
+            return;
+          }
+          const [serie, mot] = etapes[n++];
+          await echanger(cibles[serie], SERIES[serie][mot]);
+          setTimeout(suivant, POSE);
+        };
+        setTimeout(suivant, POSE);
+      };
+
       const installer = () => {
         crener();
         figerHauteur();
         ecrire();
+        tourner();
       };
       if (document.fonts?.ready) document.fonts.ready.then(installer);
       else installer();
