@@ -1097,6 +1097,9 @@ const ogImage = new URL(image ?? '/og.png?v=6', Astro.site).href;
       let rotationLancee = false;
       const tourner = () => {
         if (rotationLancee || location.pathname !== '/') return;
+        // Une boucle sans fin n'est pas un passage : pour qui demande moins de
+        // mouvement, le titre reste le titre.
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
         // Les lignes sont retrouvées par leur mot : sur une autre page, ou si
         // le titre change un jour, rien ne se déclenche.
         const cibles = SERIES.map((serie) =>
@@ -1113,15 +1116,17 @@ const ogImage = new URL(image ?? '/og.png?v=6', Astro.site).href;
         }
         etapes.push([0, 0], [1, 0]); // retour au titre d'origine
 
+        // La série revient à son point de départ, puis repart : la boucle
+        // n'a pas de fin, et le titre d'origine en fait partie.
         let n = 0;
         const suivant = async () => {
-          if (n >= etapes.length) return;
           // Rien ne tourne dans un onglet caché : on attend son retour.
           if (document.hidden) {
             document.addEventListener('visibilitychange', suivant, { once: true });
             return;
           }
-          const [serie, mot] = etapes[n++];
+          const [serie, mot] = etapes[n];
+          n = (n + 1) % etapes.length;
           await echanger(cibles[serie], SERIES[serie][mot]);
           setTimeout(suivant, POSE);
         };
