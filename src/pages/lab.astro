@@ -57,16 +57,16 @@ const entries = (await getCollection('lab')).sort(
                 <Image
                   src={resolveImage(entry.data.image)!}
                   alt=""
-                  widths={[320, 480, 640, 800]}
+                  widths={[480, 720, 960, 1200]}
                   sizes="(min-width: 1100px) 30vw, (min-width: 640px) 46vw, 90vw"
                   format="webp"
                   quality={72}
                   loading="lazy"
-                  class="aspect-[4/3] w-full object-cover"
+                  class="aspect-square w-full object-cover"
                 />
               </div>
             ) : (
-              <div class="cadre-image lab-chantier flex aspect-[4/3] w-full items-end p-[18px]">
+              <div class="cadre-image lab-chantier flex aspect-square w-full items-end p-[18px]">
                 <span class="swiss-meta text-[var(--ink-soft)]">In progress</span>
               </div>
             )}
