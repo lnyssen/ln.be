@@ -27,7 +27,12 @@ const lab = defineCollection({
     title: z.string(),
     slug: z.string().optional(),
     order: z.number().default(0),
+    // La phrase courte, celle qu'on lit sur la carte de la mosaïque : ce que
+    // c'est, en une ligne. Le texte long ci-dessous reste la version complète.
+    dek: z.string().optional(),
     summary: z.string(),
+    // Une expérience encore en chantier : pas de bouton, la carte le dit.
+    wip: z.boolean().default(false),
     image: z.string().optional(),
     demo: z.string().optional(),
     doc: z.string().optional(),

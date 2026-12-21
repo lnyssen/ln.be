@@ -2913,18 +2913,39 @@
 }
 
 
-/* Essai : le Lab en deux colonnes dès la tablette, au même pas que la
-   grille des projets. */
+/* La mosaïque du Lab : une colonne sur téléphone, deux dès 640 px, trois au
+   large. À neuf expériences, trois colonnes tiennent la page sur trois rangs
+   au lieu de cinq, et l'œil saisit l'ensemble sans dérouler. */
 .swiss .lab-grille {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   column-gap: 20px;
 }
 
-@media (min-width: 768px) {
+@media (min-width: 640px) {
   .swiss .lab-grille {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+
+@media (min-width: 1100px) {
+  .swiss .lab-grille {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* L'expérience encore en chantier n'a pas de visuel : son cadre reste un
+   emplacement vide, teinté juste assez pour se lire comme une place gardée
+   et non comme une image qui n'a pas chargé. */
+.swiss .lab-chantier {
+  background: color-mix(in oklab, var(--ink-soft) 12%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--rule) 24%, transparent);
+}
+
+/* Le nom et la phrase sont posés au cap : à neuf cartes, le moindre jeu
+   d'interligne se verrait d'un rang à l'autre. */
+.swiss .lab-nom {
+  text-box: trim-both cap alphabetic;
 }
 
 /* Sur téléphone, la barre garde le logo entier et le signe du menu : deux
@@ -3075,9 +3096,26 @@
    Sous 768 px il n'y a qu'une colonne, et une carte sur deux retardée n'y
    serait pas un décalage mais un bégaiement — d'où la borne de largeur. */
 @media (min-width: 768px) {
-  .swiss .work-grille > :nth-child(even),
+  .swiss .work-grille > :nth-child(even) {
+    --course-depliage: cover 8% cover 56%;
+  }
+}
+
+/* Deux colonnes : la carte de droite part après celle de gauche. */
+@media (min-width: 640px) and (max-width: 1099px) {
   .swiss .lab-grille > :nth-child(even) {
     --course-depliage: cover 8% cover 56%;
+  }
+}
+
+/* Trois colonnes : chaque rang s'ouvre de gauche à droite. */
+@media (min-width: 1100px) {
+  .swiss .lab-grille > :nth-child(3n + 2) {
+    --course-depliage: cover 7% cover 55%;
+  }
+
+  .swiss .lab-grille > :nth-child(3n + 3) {
+    --course-depliage: cover 9% cover 57%;
   }
 }
 
