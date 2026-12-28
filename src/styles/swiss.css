@@ -3257,3 +3257,72 @@
 .swiss .filmstrip img[role='button'][data-pose] {
   animation: none;
 }
+
+/* ------------------------------------------------------------------
+   L'objet du hero.
+
+   Il n'apparaît qu'à partir de 1200 px. En dessous, la page reste
+   exactement celle d'aujourd'hui : la vitrine a été réglée pour entrer
+   dans le premier écran, et un objet empilé l'en chasserait.
+
+   L'objet est écrit avant le titre dans le document, pour que la règle
+   « h1 + .vitrine » garde son adjacence ; la grille le replace à droite.
+   ------------------------------------------------------------------ */
+.swiss .hero-objet {
+  display: none;
+}
+
+@media (min-width: 1200px) {
+  .swiss main section.section-ouverture.ouverture-objet {
+    display: grid;
+    grid-template-columns: 1fr 0.72fr;
+    column-gap: 48px;
+    align-items: center;
+  }
+
+  /* Tout le reste de la section reprend la pleine largeur. */
+  .swiss main section.section-ouverture.ouverture-objet > * {
+    grid-column: 1 / -1;
+  }
+
+  .swiss main section.section-ouverture.ouverture-objet > h1 {
+    grid-area: 1 / 1 / 2 / 2;
+  }
+
+  .swiss main section.section-ouverture.ouverture-objet > .hero-objet {
+    grid-area: 1 / 2 / 2 / 3;
+    display: block;
+    position: relative;
+    width: 100%;
+    /* L'objet se cale sur la hauteur du titre, il ne la dicte pas. Laissé
+       carré, il dépassait le titre de 174 px et chassait la vitrine hors du
+       premier écran — ce que tout le réglage de cette section cherche à
+       éviter. Étiré sur la rangée, il aligne ses bords sur ceux du titre. */
+    align-self: stretch;
+  }
+
+  /* Le titre tient dans sa colonne : 8,5 rem déborderaient. */
+  .swiss main section.section-ouverture.ouverture-objet > h1.swiss-display {
+    font-size: clamp(2rem, 6.4vw, 6.4rem);
+  }
+
+  .swiss .hero-objet canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* Quatre équerres : elles cadrent l'objet sans l'enfermer. */
+  .swiss .objet-coin {
+    position: absolute;
+    width: 9px;
+    height: 9px;
+    border: var(--rule-fin) solid var(--rule);
+    opacity: 0.45;
+  }
+
+  .swiss .objet-coin-1 { inset: 0 auto auto 0; border-right: 0; border-bottom: 0; }
+  .swiss .objet-coin-2 { inset: 0 0 auto auto; border-left: 0; border-bottom: 0; }
+  .swiss .objet-coin-3 { inset: auto auto 0 0; border-right: 0; border-top: 0; }
+  .swiss .objet-coin-4 { inset: auto 0 0 auto; border-left: 0; border-top: 0; }
+}

@@ -5,6 +5,7 @@ import SwissHeader from '../components/SwissHeader.astro';
 import SwissFooter from '../components/SwissFooter.astro';
 import also from '../data/also.json';
 import SwissArrow from '../components/SwissArrow.astro';
+import HeroObjet from '../components/HeroObjet.astro';
 import { Image, Picture } from 'astro:assets';
 import { resolveImage } from '../lib/images';
 
@@ -77,7 +78,11 @@ function domainLabel(link: string) {
 
   <main id="contenu" tabindex="-1" data-accueil>
     <!-- Titre pleine largeur, calé au filet. -->
-    <section class="swiss-shell section-ouverture">
+    <section class="swiss-shell section-ouverture ouverture-objet">
+      {/* L'objet est placé AVANT le titre, et la grille le renvoie à droite.
+          Le CSS du hero enchaîne « h1 + .vitrine » : glisser quoi que ce soit
+          entre les deux romprait l'adjacence et le rythme de la page. */}
+      <HeroObjet />
       <h1 class="swiss-display" data-reveal data-reveal-slow>
         Inclusive <br />brands<span class="titre-point">.</span><br />Everyday <br />experiences<span class="titre-point">.</span>
       </h1>
