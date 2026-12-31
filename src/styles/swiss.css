@@ -3257,3 +3257,68 @@
 .swiss .filmstrip img[role='button'][data-pose] {
   animation: none;
 }
+
+/* ------------------------------------------------------------------
+   LA DÉRIVE DES VISUELS
+
+   Le dépliage et le dézoom s'achèvent à 48 % de la traversée : passé ce
+   point, l'image était figée pour tout le reste du défilement. Elle
+   continue maintenant de glisser dans son cadre, lentement, jusqu'à ce
+   qu'elle sorte de l'écran. Le cadre avance à la vitesse de la page,
+   l'image à une autre : c'est de cet écart que vient la profondeur.
+
+   Même technique que le dépliage — accrochée au défilement, sans une
+   ligne de JavaScript. Deux animations cohabitent donc sur le visuel :
+   l'entrée, courte, et la dérive, qui couvre toute la traversée.
+   ------------------------------------------------------------------ */
+
+@property --derive {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 0%;
+}
+
+/* La dérive a besoin de marge pour glisser sans découvrir le bord du
+   cadre : l'image est tenue un peu plus grande que lui, en permanence.
+   3,4 % de course de chaque côté, 4,5 % de marge : le bord ne se voit
+   jamais, même au pixel près. */
+@property --zoom-fond {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 1;
+}
+
+@keyframes image-derive {
+  from { --derive: 3.4%; }
+  to { --derive: -3.4%; }
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .swiss .cadre-image img {
+      --zoom-fond: 1.09;
+      transform: translateY(var(--derive))
+                 scale(calc(var(--zoom-entree) * var(--zoom-survol) * var(--zoom-fond)));
+      animation: image-entree var(--courbe-depliage) both,
+                 image-derive linear both;
+      animation-timeline: view(), view();
+      animation-range: var(--course-depliage), entry 0% exit 100%;
+    }
+
+    /* Le drapeau « posé » retire l'entrée, qui est finie et réversible.
+       La dérive, elle, n'a pas de fin à atteindre : elle reste. Sans
+       cette règle, le « animation: none » de la pose l'emportait avec
+       l'autre et l'image se figeait de nouveau. */
+    .swiss .cadre-image img[data-pose] {
+      animation: image-derive linear both;
+      animation-timeline: view();
+      animation-range: entry 0% exit 100%;
+    }
+
+    /* Une rangée qui s'ouvre d'un seul bloc se lit comme un rideau. Une
+       carte sur deux prend un peu de retard. */
+    .swiss .work-grille > .work-carte:nth-child(2n) {
+      --course-depliage: cover 7% cover 57%;
+    }
+  }
+}
